@@ -1,0 +1,117 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum SourceType {
+  BIZINFO
+  GOV24
+  KSTARTUP
+  SME24
+  MSS_BIZ
+}
+
+enum ItemStatus {
+  OPEN
+  CLOSED
+  ALWAYS
+}
+
+model RawItem {
+  id          String     @id @default(uuid())
+  source      SourceType
+  sourceItemId String    @map("source_item_id")
+  fetchedAt   DateTime   @map("fetched_at")
+  payloadJson Json       @map("payload_json")
+  payloadHash String     @map("payload_hash")
+
+  itemSources ItemSource[]
+
+  @@map("raw_items")
+}
+
+model Item {
+  id String @id @default(uuid())
+
+  title   String
+  summary String?
+  body    String?
+
+  categoryL1 String?  @map("category_l1")
+  categoryL2 String?  @map("category_l2")
+
+  regionTags Json?   @default("[]") @map("region_tags")
+  targetTags Json?   @default("[]") @map("target_tags")
+
+  agencyName String? @map("agency_name")
+
+  applyStart DateTime? @map("apply_start")
+  applyEnd   DateTime? @map("apply_end")
+
+  publishedAt DateTime? @map("published_at")
+
+  detailUrl String? @map("detail_url")
+  applyUrl  String? @map("apply_url")
+
+  attachments Json?
+
+  status String?
+
+  fingerprint String?
+
+  canonicalId String? @map("canonical_id")
+  canonical   Item?   @relation("Canonical", fields: [canonicalId], references: [id], onDelete: SetNull)
+  duplicates  Item[]  @relation("Canonical")
+
+  sources     ItemSource[]
+  dedupGroups DedupGroup[] @relation("DedupGroupCanonical")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt      @map("updated_at")
+
+  @@index([fingerprint])
+  @@index([publishedAt])
+  @@index([canonicalId])
+  @@map("items")
+}
+
+model ItemSource {
+  id String @id @default(uuid())
+
+  itemId String @map("item_id")
+  item   Item   @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  source       SourceType
+  sourceItemId String   @map("source_item_id")
+  sourceUrl    String?  @map("source_url")
+
+  rawId String? @map("raw_id")
+  raw   RawItem? @relation(fields: [rawId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([source, sourceItemId])
+  @@index([itemId])
+  @@map("item_sources")
+}
+
+model DedupGroup {
+  id String @id @default(uuid())
+
+  fingerprint String @unique
+
+  canonicalItemId String @map("canonical_item_id")
+  canonicalItem   Item   @relation("DedupGroupCanonical", fields: [canonicalItemId], references: [id], onDelete: Cascade)
+
+  confidence Float?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("dedup_groups")
+}
