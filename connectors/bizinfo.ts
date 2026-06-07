@@ -31,10 +31,20 @@ function extractItems(payload: UnknownRecord): UnknownRecord[] {
   return candidates.filter((x): x is UnknownRecord => typeof x === 'object' && x !== null);
 }
 
+function isActiveSince(item: UnknownRecord, since?: Date): boolean {
+  if (!since) return true;
+  const applyPeriod = pickString(item, ['reqstBeginEndDe', 'applyPeriod', 'reqstPeriod', 'reqstBeginEndDeNm']);
+  if (!applyPeriod) return false;
+  const { start, end } = parseDateRange(applyPeriod);
+  if (end) return end.getTime() >= since.getTime();
+  if (start) return start.getTime() >= since.getTime();
+  return /상시/.test(applyPeriod);
+}
+
 export class BizinfoConnector extends BaseConnector {
   source = 'BIZINFO' as const;
 
-  async *fetchAll(): AsyncGenerator<RawRecord> {
+  async *fetchAll(params: { since?: Date } = {}): AsyncGenerator<RawRecord> {
     const apiKey = process.env.BIZINFO_API_KEY;
     if (!apiKey) throw new Error('BIZINFO_API_KEY is not set');
 
@@ -60,7 +70,11 @@ export class BizinfoConnector extends BaseConnector {
       const items = extractItems(json);
       if (items.length === 0) break;
 
+      let activeOnPage = 0;
       for (const item of items) {
+        if (!isActiveSince(item, params.since)) continue;
+        activeOnPage += 1;
+
         const sourceItemId =
           pickString(item, ['pblancId', 'pblancIdntfcNo', 'id']) ??
           `${pageIndex}-${Math.random().toString(36).slice(2)}`;
@@ -73,6 +87,7 @@ export class BizinfoConnector extends BaseConnector {
         };
       }
 
+      if (params.since && activeOnPage === 0) break;
       if (items.length < pageUnit) break;
       pageIndex += 1;
     }
@@ -121,5 +136,4 @@ export class BizinfoConnector extends BaseConnector {
     };
   }
 }
-
 

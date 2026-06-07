@@ -24,6 +24,22 @@ test('normalize utils keep title, agency, and date parsing stable', () => {
         start: parseDateRange('2025.03.01 ~ 2025.03.31').start?.toISOString().slice(0, 10) ?? null,
         end: parseDateRange('2025.03.01 ~ 2025.03.31').end?.toISOString().slice(0, 10) ?? null,
       },
+      isoRanged: {
+        start: parseDateRange('2025-03-01 ~ 2025-03-31').start?.toISOString().slice(0, 10) ?? null,
+        end: parseDateRange('2025-03-01 ~ 2025-03-31').end?.toISOString().slice(0, 10) ?? null,
+      },
+      compactRanged: {
+        start: parseDateRange('20250301 ~ 20250331').start?.toISOString().slice(0, 10) ?? null,
+        end: parseDateRange('20250301 ~ 20250331').end?.toISOString().slice(0, 10) ?? null,
+      },
+      spacedDashRanged: {
+        start: parseDateRange('2025-03-01 - 2025-03-31').start?.toISOString().slice(0, 10) ?? null,
+        end: parseDateRange('2025-03-01 - 2025-03-31').end?.toISOString().slice(0, 10) ?? null,
+      },
+      enDashRanged: {
+        start: parseDateRange('2025-03-01 – 2025-03-31').start?.toISOString().slice(0, 10) ?? null,
+        end: parseDateRange('2025-03-01 – 2025-03-31').end?.toISOString().slice(0, 10) ?? null,
+      },
       always: parseDateRange('상시접수'),
     }));
   `);
@@ -36,5 +52,9 @@ test('normalize utils keep title, agency, and date parsing stable', () => {
   assert.equal(payload.fingerprint, '테스트지원사업');
   assert.equal(payload.compactDate, '2025-03-01');
   assert.deepEqual(payload.ranged, { start: '2025-03-01', end: '2025-03-31' });
+  assert.deepEqual(payload.isoRanged, { start: '2025-03-01', end: '2025-03-31' });
+  assert.deepEqual(payload.compactRanged, { start: '2025-03-01', end: '2025-03-31' });
+  assert.deepEqual(payload.spacedDashRanged, { start: '2025-03-01', end: '2025-03-31' });
+  assert.deepEqual(payload.enDashRanged, { start: '2025-03-01', end: '2025-03-31' });
   assert.deepEqual(payload.always, {});
 });

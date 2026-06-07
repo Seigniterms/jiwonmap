@@ -1,6 +1,14 @@
 import type { NormalizedItem } from '../../types/index.ts';
 import { normalizeForFingerprint } from '../utils/normalize.ts';
 
+/**
+ * Reference-only candidate scoring helpers.
+ *
+ * The active ingest pipeline uses grouping.ts with exact detailUrl and
+ * fingerprint grouping. These helpers are intentionally not called during
+ * ingest until candidate review/false-positive handling is designed.
+ */
+
 export function isSameUrl(a?: string | null, b?: string | null): boolean {
   if (!a || !b) return false;
   return a.trim() === b.trim();
@@ -61,4 +69,3 @@ export function candidateMatch(
 
   return { isCandidate, confidence };
 }
-

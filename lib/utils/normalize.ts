@@ -70,8 +70,9 @@ export function parseDateRange(input: string): { start?: Date; end?: Date } {
   // 상시/상시접수 등의 표현
   if (/상시/.test(s)) return {};
 
-  // 구분자: ~, -, –, —
-  const parts = s.split(/\s*[~\-–—]\s*/).map((p) => p.trim()).filter(Boolean);
+  // 날짜 내부의 하이픈(YYYY-MM-DD)은 보존하고, 범위 구분자만 분리합니다.
+  // 지원 구분자: ~, –, —, 양쪽 공백이 있는 " - "
+  const parts = s.split(/\s*(?:~|–|—|\s-\s)\s*/).map((p) => p.trim()).filter(Boolean);
   if (parts.length >= 2) {
     const start = parseDate(parts[0]) ?? undefined;
     const end = parseDate(parts[1]) ?? undefined;
@@ -82,5 +83,4 @@ export function parseDateRange(input: string): { start?: Date; end?: Date } {
   const one = parseDate(s);
   return one ? { start: one } : {};
 }
-
 

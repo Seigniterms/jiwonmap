@@ -26,7 +26,7 @@ test('items api ignores unsupported source filters and normalizes invalid page i
         findMany: async () => [],
       });
 
-      const request = new NextRequest('http://localhost:3000/api/items?source=KSTARTUP&status=OPEN&page=abc');
+      const request = new NextRequest('http://localhost:3000/api/items?source=GOV24&status=OPEN&page=abc');
       const response = await GET(request);
       console.log(JSON.stringify(await response.json()));
     `,
@@ -61,7 +61,7 @@ test('items api source filter keeps canonical rows visible through duplicate sou
         findMany: async () => [{ id: 'canon-1', title: '대표 공고', sources: [{ source: 'BIZINFO' }] }],
       });
 
-      const request = new NextRequest('http://localhost:3000/api/items?source=GOV24');
+      const request = new NextRequest('http://localhost:3000/api/items?source=KSTARTUP');
       const response = await GET(request);
       console.log(JSON.stringify(await response.json()));
     `,
@@ -74,8 +74,8 @@ test('items api source filter keeps canonical rows visible through duplicate sou
   const sourceClause = where.AND.find((entry) => entry.OR);
   assert.deepEqual(sourceClause, {
     OR: [
-      { sources: { some: { source: 'GOV24' } } },
-      { duplicates: { some: { sources: { some: { source: 'GOV24' } } } } },
+      { sources: { some: { source: 'KSTARTUP' } } },
+      { duplicates: { some: { sources: { some: { source: 'KSTARTUP' } } } } },
     ],
   });
 });
@@ -159,14 +159,16 @@ test('sources api returns per-source freshness and counts for live sources only'
   const secondWhere = JSON.parse(lines[1]);
   const body = JSON.parse(lines[2]);
   assert.equal(body.sources.length, 2);
-  assert.deepEqual(body.sources.map((entry) => entry.source), ['BIZINFO', 'GOV24']);
+  assert.equal(body.sources.some((entry) => entry.source === 'GOV24'), false);
+  assert.equal(body.sources.some((entry) => entry.source === 'MSS_BIZ'), false);
+  assert.deepEqual(body.sources.map((entry) => entry.source), ['BIZINFO', 'KSTARTUP']);
   assert.deepEqual(firstWhere.OR, [
     { sources: { some: { source: 'BIZINFO' } } },
     { duplicates: { some: { sources: { some: { source: 'BIZINFO' } } } } },
   ]);
   assert.deepEqual(secondWhere.OR, [
-    { sources: { some: { source: 'GOV24' } } },
-    { duplicates: { some: { sources: { some: { source: 'GOV24' } } } } },
+    { sources: { some: { source: 'KSTARTUP' } } },
+    { duplicates: { some: { sources: { some: { source: 'KSTARTUP' } } } } },
   ]);
 });
 

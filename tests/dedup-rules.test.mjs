@@ -1,10 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { moduleUrl, runTsScript } from './test-helpers.mjs';
 
 const matcherModuleUrl = moduleUrl('lib/dedup/matcher.ts');
 const groupingModuleUrl = moduleUrl('lib/dedup/grouping.ts');
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const projectRoot = path.resolve(__dirname, '..');
 
 test('matcher keeps 2-of-3 candidate threshold inactive but stable', () => {
   const result = runTsScript(`
@@ -54,6 +60,13 @@ test('matcher keeps 2-of-3 candidate threshold inactive but stable', () => {
   assert.equal(payload.strong.confidence, 1);
   assert.equal(payload.weak.isCandidate, false);
   assert.equal(payload.weak.confidence, 0);
+});
+
+test('ingest pipeline uses grouping and does not import inactive matcher', () => {
+  const ingestSource = fs.readFileSync(path.join(projectRoot, 'scripts/ingest.ts'), 'utf8');
+
+  assert.match(ingestSource, /lib\/dedup\/grouping\.ts/);
+  assert.doesNotMatch(ingestSource, /lib\/dedup\/matcher\.ts/);
 });
 
 test('grouping prefers exact URL matches over new self-canonical groups', () => {

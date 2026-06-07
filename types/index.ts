@@ -1,10 +1,10 @@
-import type { LiveSourceType } from '../lib/sources.ts';
+import type { SourceType as PrismaSourceType } from '@prisma/client';
 
 /**
  * 커넥터 인터페이스 및 공통 타입 정의
  */
 
-export type SourceType = LiveSourceType;
+export type SourceType = PrismaSourceType;
 
 export interface RawRecord {
   source: SourceType;

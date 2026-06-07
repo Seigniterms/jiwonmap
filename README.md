@@ -104,11 +104,12 @@ INGEST_LIMIT_PER_SOURCE=10 pnpm ingest
 
 - **기업마당(BIZINFO)**: 지원사업 공고 정보
 - **보조금24(GOV24)**: 정부 혜택/서비스 정보
+- **K-Startup(KSTARTUP)**: 창업 지원사업 공고 정보
 
 ### 계획/보류 중인 데이터 소스
 
-- **K-Startup**: 창업 지원사업 공고 (문서/스키마 검토만 존재, 아직 미구현)
 - **중소벤처24**: 유관기관 공고정보 (옵션, 아직 미구현)
+- **중소벤처기업부 사업공고(MSS_BIZ)**: REST/XML 커넥터는 있으나 운영 검증/노출 보류
 
 실제 지원 상태는 [`docs/source-support-matrix.md`](./docs/source-support-matrix.md)를 기준으로 확인하세요.
 

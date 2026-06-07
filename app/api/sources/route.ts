@@ -9,9 +9,12 @@ import {
   type LiveSourceType,
 } from '../../../lib/sources.ts';
 
-const SOURCE_CONFIG_KEYS: Record<LiveSourceType, 'BIZINFO_API_KEY' | 'GOV24_API_KEY'> = {
+const SOURCE_CONFIG_KEYS: Record<
+  LiveSourceType,
+  'BIZINFO_API_KEY' | 'KSTARTUP_API_KEY'
+> = {
   BIZINFO: 'BIZINFO_API_KEY',
-  GOV24: 'GOV24_API_KEY',
+  KSTARTUP: 'KSTARTUP_API_KEY',
 };
 
 export const runtime = 'nodejs';

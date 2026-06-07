@@ -6,7 +6,7 @@ import { prisma } from '../lib/db/client.ts';
 import { makeNormalizedItemFingerprint, sha1Hex } from '../lib/utils/fingerprint.ts';
 import { upsertDedupGroupForItem } from '../lib/dedup/grouping.ts';
 import { BizinfoConnector } from '../connectors/bizinfo.ts';
-import { Gov24Connector } from '../connectors/gov24.ts';
+import { KStartupConnector } from '../connectors/kstartup.ts';
 import type { Connector, RawRecord, NormalizedItem } from '../types/index.ts';
 
 import type { ItemStatus, Prisma } from '@prisma/client';
@@ -22,6 +22,7 @@ export interface IngestRunResult {
   startedAt: string;
   finishedAt: string;
   limitPerSource: number | null;
+  since: string | null;
   ok: boolean;
   sources: IngestSourceResult[];
 }
@@ -144,18 +145,41 @@ function toErrorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
-export async function runIngest(params?: { limitPerSource?: number }): Promise<IngestRunResult> {
-  const connectors: Connector[] = [new BizinfoConnector(), new Gov24Connector()];
+function oneMonthAgo(): Date {
+  const date = new Date();
+  date.setMonth(date.getMonth() - 1);
+  date.setHours(0, 0, 0, 0);
+  return date;
+}
+
+function shouldIngestNormalizedItem(item: NormalizedItem, since: Date | null): boolean {
+  if (!since) return true;
+  if (item.applyEnd) return item.applyEnd.getTime() >= since.getTime();
+  if (item.applyStart) return item.applyStart.getTime() >= since.getTime();
+  return false;
+}
+
+export async function runIngest(params?: { limitPerSource?: number; since?: Date | null }): Promise<IngestRunResult> {
+  const connectors: Connector[] = [
+    new BizinfoConnector(),
+    new KStartupConnector(),
+  ];
   const limitPerSource = params?.limitPerSource;
+  const since = params?.since === undefined ? oneMonthAgo() : params.since;
   const startedAt = new Date().toISOString();
   const results: IngestSourceResult[] = [];
 
   for (const connector of connectors) {
     let count = 0;
-    console.log(`[ingest] start source=${connector.source}`);
+    console.log(
+      `[ingest] start source=${connector.source} since=${since ? since.toISOString() : 'none'}`
+    );
 
     try {
-      for await (const record of connector.fetchAll({})) {
+      for await (const record of connector.fetchAll({ since: since ?? undefined })) {
+        const normalized = connector.normalize(record);
+        if (!shouldIngestNormalizedItem(normalized, since)) continue;
+
         await ingestOne(connector, record);
         count += 1;
 
@@ -191,6 +215,7 @@ export async function runIngest(params?: { limitPerSource?: number }): Promise<I
     startedAt,
     finishedAt,
     limitPerSource: limitPerSource ?? null,
+    since: since ? since.toISOString() : null,
     ok: results.every((result) => result.status === 'success'),
     sources: results,
   };
@@ -199,8 +224,15 @@ export async function runIngest(params?: { limitPerSource?: number }): Promise<I
 async function main() {
   const limitArg = process.env.INGEST_LIMIT_PER_SOURCE;
   const limitPerSource = limitArg ? Number(limitArg) : undefined;
+  const sinceDaysArg = process.env.INGEST_SINCE_DAYS;
+  const sinceDays = sinceDaysArg ? Number(sinceDaysArg) : undefined;
+  const since = Number.isFinite(sinceDays)
+    ? new Date(Date.now() - Number(sinceDays) * 24 * 60 * 60 * 1000)
+    : undefined;
+  since?.setHours(0, 0, 0, 0);
   const result = await runIngest({
     limitPerSource: Number.isFinite(limitPerSource) ? limitPerSource : undefined,
+    since,
   });
   console.log(`[ingest] summary ok=${result.ok} sources=${result.sources.length}`);
   await prisma.$disconnect();
